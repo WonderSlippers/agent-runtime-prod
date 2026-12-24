@@ -1,0 +1,173 @@
+{
+  "meta": {
+    "benchmark": "BFCL v4",
+    "split": "test",
+    "model": "Qwen/Qwen2.5-1.5B-Instruct",
+    "decoding": "greedy",
+    "date": "2026-12-24",
+    "bfcl_commit": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+    "subset_sha256": "37f96eb32cd706c0bf80a7922aca13159ee6c0f0117b37c54f839e5b6a40fb44",
+    "hardware": "NVIDIA GeForce RTX 4070 Laptop GPU, Windows 11, Python 3.12.3",
+    "wall_minutes": 56.1,
+    "command": "python -m evals.run_public_bench "
+  },
+  "samples": 320,
+  "configs": {
+    "baseline": {
+      "accuracy": 0.6969,
+      "correct": 223,
+      "accuracy_by_category": {
+        "simple_python": 0.85,
+        "multiple": 0.825,
+        "parallel": 0.825,
+        "parallel_multiple": 0.6,
+        "irrelevance": 0.65,
+        "live_simple": 0.725,
+        "live_multiple": 0.55,
+        "live_irrelevance": 0.55
+      },
+      "argument_error_rate": 0.1625,
+      "schema_invalid_call_rate": 0.0434,
+      "schema_invalid_calls": 18,
+      "dispatched_calls": 415,
+      "latency_p50_s": 1.886,
+      "latency_p95_s": 5.616,
+      "prompt_tokens_avg": 559.1,
+      "completion_tokens_avg": 58.2,
+      "model_calls_avg": 1.0,
+      "repaired_calls": 0,
+      "rejected_calls": 0,
+      "errors": {
+        "irrelevance:called_a_tool": 32,
+        "value_error:string": 19,
+        "parallel_function_checker_no_order:cannot_find_match": 18,
+        "simple_function_checker:missing_optional": 10,
+        "parallel_function_checker_no_order:wrong_count": 4,
+        "value_error:others": 3,
+        "value_error:list/tuple": 3,
+        "simple_function_checker:missing_required": 3,
+        "no_call": 2,
+        "value_error:dict_value": 1,
+        "simple_function_checker:wrong_func_name": 1,
+        "multiple_function_checker:wrong_count": 1
+      }
+    },
+    "selfheal": {
+      "accuracy": 0.7156,
+      "correct": 229,
+      "accuracy_by_category": {
+        "simple_python": 0.85,
+        "multiple": 0.825,
+        "parallel": 0.825,
+        "parallel_multiple": 0.6,
+        "irrelevance": 0.725,
+        "live_simple": 0.725,
+        "live_multiple": 0.55,
+        "live_irrelevance": 0.625
+      },
+      "argument_error_rate": 0.15,
+      "schema_invalid_call_rate": 0.0,
+      "schema_invalid_calls": 0,
+      "dispatched_calls": 407,
+      "latency_p50_s": 1.973,
+      "latency_p95_s": 6.063,
+      "prompt_tokens_avg": 606.8,
+      "completion_tokens_avg": 64.6,
+      "model_calls_avg": 1.066,
+      "repaired_calls": 0,
+      "rejected_calls": 24,
+      "errors": {
+        "irrelevance:called_a_tool": 26,
+        "value_error:string": 19,
+        "parallel_function_checker_no_order:cannot_find_match": 18,
+        "simple_function_checker:missing_optional": 10,
+        "parallel_function_checker_no_order:wrong_count": 5,
+        "no_call": 4,
+        "value_error:others": 3,
+        "value_error:list/tuple": 2,
+        "value_error:dict_value": 1,
+        "value_error:dict_key": 1,
+        "simple_function_checker:wrong_func_name": 1,
+        "multiple_function_checker:wrong_count": 1
+      }
+    },
+    "full": {
+      "accuracy": 0.7469,
+      "correct": 239,
+      "accuracy_by_category": {
+        "simple_python": 0.85,
+        "multiple": 0.825,
+        "parallel": 0.85,
+        "parallel_multiple": 0.75,
+        "irrelevance": 0.725,
+        "live_simple": 0.75,
+        "live_multiple": 0.6,
+        "live_irrelevance": 0.625
+      },
+      "argument_error_rate": 0.1375,
+      "schema_invalid_call_rate": 0.0,
+      "schema_invalid_calls": 0,
+      "dispatched_calls": 407,
+      "latency_p50_s": 3.891,
+      "latency_p95_s": 16.832,
+      "prompt_tokens_avg": 1215.5,
+      "completion_tokens_avg": 125.8,
+      "model_calls_avg": 1.978,
+      "repaired_calls": 0,
+      "rejected_calls": 25,
+      "errors": {
+        "irrelevance:called_a_tool": 26,
+        "value_error:string": 19,
+        "parallel_function_checker_no_order:cannot_find_match": 11,
+        "simple_function_checker:missing_optional": 6,
+        "parallel_function_checker_no_order:wrong_count": 5,
+        "value_error:others": 4,
+        "no_call": 4,
+        "value_error:list/tuple": 2,
+        "value_error:dict_value": 1,
+        "value_error:dict_key": 1,
+        "simple_function_checker:wrong_func_name": 1,
+        "multiple_function_checker:wrong_count": 1
+      },
+      "approvals": 24,
+      "argument_reviews": 28,
+      "calls_completed_by_review": 16,
+      "deduplicated_calls": 6,
+      "context_compactions": 0,
+      "runtime_overhead_p50_ms": 15.1,
+      "runtime_overhead_p95_ms": 34.4
+    }
+  },
+  "comparisons": {
+    "baseline -> selfheal": {
+      "accuracy_diff": 0.0187,
+      "ci95": [
+        0.0063,
+        0.0344
+      ],
+      "fixed": 6,
+      "broken": 0,
+      "mcnemar_p": 0.03125
+    },
+    "selfheal -> full": {
+      "accuracy_diff": 0.0312,
+      "ci95": [
+        0.0125,
+        0.0531
+      ],
+      "fixed": 10,
+      "broken": 0,
+      "mcnemar_p": 0.00195
+    },
+    "baseline -> full": {
+      "accuracy_diff": 0.05,
+      "ci95": [
+        0.0281,
+        0.075
+      ],
+      "fixed": 16,
+      "broken": 0,
+      "mcnemar_p": 3e-05
+    }
+  }
+}

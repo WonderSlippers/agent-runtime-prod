@@ -30,6 +30,30 @@ flowchart LR
 ## Benchmark
 
 <!-- bench:start -->
+320 tasks from the public [Berkeley Function Calling Leaderboard](https://github.com/ShishirPatil/gorilla/tree/main/berkeley-function-call-leaderboard)
+v4 (stratified sample, 40 from each of 8 single-turn categories). Same model (`Qwen2.5-1.5B-Instruct`), prompt, tools and
+greedy decoding in all three configurations; only the runtime around the model changes.
+
+| | (a) Baseline | (b) + Self-heal & retry | (c) Full runtime |
+|---|---|---|---|
+| **Accuracy** (official AST checker) | **69.7%** (223/320) | **71.6%** (229/320) | **74.7%** (239/320) |
+| Argument error rate | 16.2% | 15.0% | 13.8% |
+| Schema-invalid calls dispatched | 4.3% (18/415) | 0.0% (0/407) | 0.0% (0/407) |
+| Latency P50 / P95 per task | 1.89 s / 5.62 s | 1.97 s / 6.06 s | 3.89 s / 16.83 s |
+| Tokens per task (prompt + completion) | 559 + 58 | 607 + 65 | 1216 + 126 |
+| Model calls per task | 1.00 | 1.07 | 1.98 |
+
+Baseline to full runtime: **+5.0 points** (95% CI +2.8 to +7.5, McNemar p = 3e-05), 16 tasks fixed and none broken.
+
+- (b) gains 1.9 points by stopping malformed calls before they reach a tool. All 6 fixed tasks are ones where no tool
+  should have been called; error feedback did not rescue any task that needed a call.
+- (c) gains another 3.1 points from the argument review, which asks once more for a value the user gave and the model left out.
+- The price of (c) is 2.2 times the tokens and 3 times the P95 latency, mostly because it also generates the final
+  answer that (a) and (b) skip.
+
+These numbers compare the configurations with each other, not with leaderboard positions. Method and limits:
+[docs/BENCHMARK.md](docs/BENCHMARK.md). All numbers: [results/public_bench.md](results/public_bench.md); every call of
+every run: [results/public_bench_runs.jsonl](results/public_bench_runs.jsonl).
 <!-- bench:end -->
 
 ## Trace replay

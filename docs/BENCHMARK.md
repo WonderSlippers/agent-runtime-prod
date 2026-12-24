@@ -66,6 +66,23 @@ affects them alike.
 - **Tokens**: as reported by the endpoint, summed over all model calls of the task.
 - **Intervals**: 95% paired bootstrap over samples; McNemar's exact test on fixed versus broken samples.
 
+## Reading the result
+
+- **What (b) adds.** 18 tasks had at least one call rejected. In 10 of them no tool should have been called; 6 of these
+  became correct because the malformed call never ran. The other 8 needed a call and stayed wrong after the
+  feedback. The automatic type and spelling repairs did not fire at all: the rejected
+  calls had values outside an enum, invented or misspelt tool names, or missing arguments, which are not repaired by
+  guessing. One of the 6 is a call to a tool that does not exist, which any dispatcher would refuse. One task
+  failed on `geodistance.find` for `geodistance_find`; matching tool names as leniently as argument names would be
+  a fair next step, but the runtime was left as it was after the test run.
+- **What (c) adds.** The argument review ran on 28 tasks and added arguments in 15: 10 became correct, 1 stayed
+  correct, 4 stayed wrong. No task got worse.
+- **What does not move.** Of the 80 tasks where nothing should be called, the model still calls a tool in 26. A
+  well-formed but unnecessary call is valid for every check here.
+- **What is not measured.** The context was never compacted (single-turn tasks), and approvals were always given.
+- **Latency** comes from one laptop GPU at about 24 output tokens per second that also served a desktop, one request at a time. The
+  ratios between the configurations carry over better than the seconds.
+
 ## Reproduce
 
 ```bash

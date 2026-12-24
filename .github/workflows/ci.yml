@@ -29,7 +29,7 @@ jobs:
   # the same suite against a real Redis server instead of fakeredis
   redis:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     services:
       redis:
         image: redis:7-alpine
@@ -42,7 +42,7 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: python -m pip install -r requirements.lock -e ".[dev]"
-      - run: python -m pytest -q tests/test_runtime.py -k redis
+      - run: python -m pytest -vv -o faulthandler_timeout=45 tests/test_runtime.py -k redis
         env:
           TEST_REDIS_URL: redis://localhost:6379/0
 

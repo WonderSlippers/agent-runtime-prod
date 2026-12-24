@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentCore · Trace replay</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f6f6f5; --surface: #ffffff; --sunken: #f3f3f2; --line: #e4e4e2;
+  --ink: #191919; --ink-2: #666666; --ink-3: #8c8c8a;
+  --model: #257de0; --tool: #f47230; --wait: #b9b9b5;
+  --good: #0aac23; --warn: #fbb315; --bad: #dc3c3d;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #111111; --surface: #191919; --sunken: #222222; --line: #303030;
+    --ink: #efefef; --ink-2: #a6a6a6; --ink-3: #7d7d7d;
+    --model: #338ced; --tool: #e76624; --wait: #5c5c5a;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #111111; --surface: #191919; --sunken: #222222; --line: #303030;
+  --ink: #efefef; --ink-2: #a6a6a6; --ink-3: #7d7d7d;
+  --model: #338ced; --tool: #e76624; --wait: #5c5c5a;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.45 system-ui, "Segoe UI", sans-serif; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 5px 11px; }
+button:hover { background: var(--sunken); }
+button.primary { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+:focus-visible { outline: 2px solid var(--model); outline-offset: 1px; }
+code, pre { font: 12.5px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.app { display: grid; grid-template-columns: 290px minmax(0, 1fr); min-height: 100vh; }
+aside { background: var(--surface); border-right: 1px solid var(--line); display: flex; flex-direction: column; max-height: 100vh; position: sticky; top: 0; }
+.brand { padding: 16px 16px 12px; font-weight: 650; font-size: 15px; }
+.brand span { color: var(--ink-3); font-weight: 400; }
+.new { padding: 0 16px 14px; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+.new textarea { resize: vertical; min-height: 58px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--page); }
+.new div { display: flex; gap: 8px; }
+.new input { flex: 1; min-width: 0; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--page); }
+#runs { overflow: auto; flex: 1; }
+.run { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 10px 16px; }
+.run[aria-current="true"] { background: var(--sunken); box-shadow: inset 3px 0 var(--ink); }
+.run b { display: block; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.run small { color: var(--ink-2); }
+main { padding: 22px 26px 40px; min-width: 0; }
+h1 { font-size: 19px; line-height: 1.35; margin: 0 0 4px; font-weight: 620; overflow-wrap: anywhere; }
+h2 { font-size: 13px; margin: 0; font-weight: 600; }
+.sub { color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+.kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin: 18px 0; }
+.kpis div { background: var(--surface); padding: 11px 14px; }
+.kpis small { display: block; color: var(--ink-2); }
+.kpis b { font-size: 20px; font-weight: 600; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 16px; }
+.panel > header { display: flex; justify-content: space-between; gap: 16px; align-items: center; padding: 11px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.legend { display: flex; gap: 14px; color: var(--ink-2); font-size: 12.5px; }
+.legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.m { background: var(--model); } .t { background: var(--tool); }
+.w { background: repeating-linear-gradient(135deg, var(--wait) 0 3px, transparent 3px 6px); border: 1px solid var(--wait); }
+.approval { border-color: var(--warn); }
+.approval .body { padding: 12px 14px; display: grid; gap: 10px; }
+.approval .act { display: flex; gap: 8px; }
+.row { display: grid; grid-template-columns: 34px 170px 168px minmax(0, 1fr) 70px; align-items: center; gap: 10px; width: 100%; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 6px 14px; text-align: left; background: none; }
+.row:last-child { border-bottom: 0; }
+.row[aria-expanded="true"] { background: var(--sunken); }
+.row .n { color: var(--ink-3); }
+.row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .d { text-align: right; font-variant-numeric: tabular-nums; }
+.axis { border-bottom: 1px solid var(--line); color: var(--ink-3); font-size: 12px; cursor: default; }
+.axis:hover { background: none; }
+.track { position: relative; height: 18px; }
+.track .grid { position: absolute; top: -7px; bottom: -7px; width: 1px; background: var(--line); }
+.track .tick { position: absolute; transform: translateX(-50%); }
+.track .tick:first-of-type { transform: none; }
+.bar { position: absolute; top: 3px; height: 12px; border-radius: 0 4px 4px 0; min-width: 3px; }
+.tags { display: flex; gap: 5px; flex-wrap: wrap; }
+.tag { font-size: 12px; white-space: nowrap; display: inline-flex; gap: 4px; align-items: center; color: var(--ink); background: var(--sunken); border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; }
+.row[aria-expanded="true"] .tag { background: var(--surface); }
+.tag i { font-style: normal; font-weight: 700; }
+.good i { color: var(--good); } .warn i { color: #b57b00; } .bad i { color: var(--bad); }
+.detail { border-bottom: 1px solid var(--line); background: var(--sunken); padding: 4px 14px 14px 58px; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.detail section { min-width: 0; }
+.detail h3 { font-size: 12px; font-weight: 600; color: var(--ink-2); margin: 8px 0 4px; }
+.detail pre { margin: 0; padding: 9px 11px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow: auto; }
+.answer { padding: 12px 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.states { display: flex; padding: 12px 14px; gap: 6px 18px; flex-wrap: wrap; color: var(--ink-2); }
+.states b { color: var(--ink); font-weight: 500; }
+#tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--surface); border-radius: 6px; padding: 5px 9px; font-size: 12.5px; max-width: 340px; z-index: 5; white-space: pre-line; }
+.empty { color: var(--ink-2); padding: 80px 20px; text-align: center; }
+.err { color: var(--bad); }
+@media (max-width: 900px) {
+  .app { grid-template-columns: minmax(0, 1fr); } aside { position: static; max-height: 46vh; }
+  main { padding: 16px 12px; } .kpis { grid-template-columns: repeat(3, 1fr); }
+  .row { grid-template-columns: 24px minmax(0, 1fr) 62px; } .row .tags, .row .track { grid-column: 2 / -1; } .axis { display: none; }
+  .detail { padding-left: 14px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand">AgentCore <span>trace replay</span></div>
+    <form class="new" id="form">
+      <textarea id="task" placeholder="Give the agent a task…" aria-label="Task"></textarea>
+      <div><input id="key" type="password" placeholder="API key (if required)" aria-label="API key" autocomplete="off"><button class="primary">Run</button></div>
+      <div><button type="button" id="open" style="flex:1">Open a trace file (.jsonl)</button><input type="file" id="file" accept=".jsonl,.ndjson,.json" hidden></div>
+    </form>
+    <nav id="runs" aria-label="Runs"></nav>
+  </aside>
+  <main id="main"><p class="empty">Select a run, start one, or open a trace file.</p></main>
+</div>
+<div id="tip" hidden></div>
+<script>
+"use strict";
+// Everything in a trace is untrusted text (model output, file contents): it only ever becomes text nodes.
+const $ = (id) => document.getElementById(id);
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "style") Object.assign(n.style, v);
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (v !== undefined && v !== null) n.setAttribute(k, v);
+  }
+  n.append(...kids.flat().filter((k) => k !== null && k !== undefined));
+  return n;
+}
+const ms = (v) => v == null ? "–" : v >= 60000 ? `${(v / 60000).toFixed(1)} min` : v >= 1000 ? `${+(v / 1000).toFixed(2)} s` : `${v < 10 ? +v.toFixed(1) : Math.round(v)} ms`;
+const pretty = (v) => typeof v === "string" ? v : JSON.stringify(v, null, 2);
+const STATUS = {
+  queued: ["warn", "…", "queued"], running: ["warn", "▶", "running"], awaiting_approval: ["warn", "⏸", "awaiting approval"],
+  succeeded: ["good", "✓", "succeeded"], failed: ["bad", "✕", "failed"], cancelled: ["bad", "■", "cancelled"],
+};
+const tag = ([kind, icon, text], title) => el("span", { class: `tag ${kind}`, title }, el("i", {}, icon), text);
+
+let current = null, opened = new Set(), offline = false;
+const headers = () => $("key").value ? { "X-API-Key": $("key").value } : {};
+async function api(path, options = {}) {
+  const r = await fetch(path, { ...options, headers: { ...headers(), ...(options.body ? { "Content-Type": "application/json" } : {}) } });
+  if (!r.ok) throw new Error(`${r.status}: ${(await r.json().catch(() => ({}))).detail ?? r.statusText}`);
+  return r.json();
+}
+const fail = (e) => { const p = el("p", { class: "err", role: "alert" }, String(e.message ?? e)); $("main").prepend(p); setTimeout(() => p.remove(), 8000); };
+
+// ---- model of a run: one row per model call, tool call and pause ----------------------------------
+function rowsOf(events) {
+  const rows = [], calls = new Map(); let pause = null;
+  for (const e of events) {
+    const call = () => {
+      if (!calls.has(e.call_id)) {
+        const r = { kind: "tool", key: e.call_id, step: e.step, name: e.tool, tags: [], start: e.ts, ms: null, detail: [] };
+        calls.set(e.call_id, r); rows.push(r);
+      }
+      return calls.get(e.call_id);
+    };
+    if (e.type === "reasoning") rows.push({ kind: "model", key: `m${e.seq}`, step: e.step, name: "model", start: e.started_at, ms: e.duration_ms,
+      tags: [["", "", `${e.prompt_tokens} + ${e.completion_tokens} tokens`]],
+      detail: [[e.tool_calls ? `Text (${e.tool_calls} tool call${e.tool_calls > 1 ? "s" : ""})` : "Answer", e.content || "(no text)"]] });
+    else if (e.type === "argument_review") { rows.push({ kind: "model", key: `a${e.seq}`, step: e.step, name: "argument review", start: e.started_at, ms: e.duration_ms,
+      tags: [Object.keys(e.added).length ? ["warn", "+", "completed"] : ["", "", "no change"]], detail: [["Mentioned in the request but left out", e.suspected], ["Added", e.added]] }); }
+    else if (e.type === "validation_error") { const r = call(); r.tags.push(["bad", "✕", "invalid"]); r.detail.push(["Arguments as written", e.arguments], ["Sent back to the model", e.error]); }
+    else if (e.type === "schema_repair") { const r = call(); r.tags.push(["warn", "↺", "repaired"]); r.detail.push(["Arguments as written", e.before], ["Repairs", e.repairs.join("\n")]); }
+    else if (e.type === "policy_decision") { const r = call(); r.args = e.args;
+      r.tags.push({ allow: ["good", "✓", "allowed"], ask: ["warn", "?", "needs approval"], deny: ["bad", "⊘", "blocked"] }[e.decision]);
+      r.detail.push(["Input", e.args], ["Policy", `${e.decision}\nrule: ${e.rule}\nrole: ${e.role}`]); }
+    else if (e.type === "interrupt") { pause = { kind: "wait", key: `w${e.seq}`, step: +e.interrupt_id.split(":")[1], name: "human approval", start: e.ts, ms: null, tags: [["warn", "⏸", "paused"]], detail: [["Waiting for", e.calls.map((c) => `${c.tool} ${JSON.stringify(c.args)}`).join("\n")]] };
+      const own = new Set(calls.values()), first = rows.findIndex((r) => r.step === pause.step && own.has(r));
+      rows.splice(first < 0 ? rows.length : first, 0, pause); }  // shown before the calls it holds back
+    else if (e.type === "approval" && pause) { pause.ms = (e.ts - pause.start) * 1000; const yes = Object.values(e.decisions).every(Boolean);
+      pause.tags = [yes ? ["good", "✓", "approved"] : ["bad", "✕", "rejected"]]; pause.detail.push(["Answer", `${e.approver}: ${pretty(e.decisions)}${e.reason ? `\n${e.reason}` : ""}`]);
+      for (const [id, ok] of Object.entries(e.decisions)) calls.get(id)?.tags.splice(-1, 1, ok ? ["good", "✓", "approved"] : ["bad", "⊘", "rejected"]); pause = null; }
+    else if (e.type === "tool_call") { const r = call(); r.start = e.ts; r.source = e.source; }
+    else if (e.type === "tool_result") { const r = call(); r.ms = e.duration_ms; r.start = e.started_at ?? e.ts;
+      if (e.in_doubt) r.tags.push(["bad", "!", "outcome unknown"]); else if (e.deduplicated) r.tags.push(["warn", "=", "duplicate"]); else if (!e.ok) r.tags.push(["bad", "✕", "error"]);
+      r.detail.push(["Output", e.output]); }
+    else if (e.type === "retry") rows.push({ kind: "note", key: `r${e.seq}`, step: e.step, name: `retry ${e.target}`, start: e.ts, ms: e.delay_s * 1000, tags: [["warn", "↻", `attempt ${e.attempt}`]], detail: [["Error", e.error]] });
+    else if (e.type === "context_compacted") rows.push({ kind: "note", key: `c${e.seq}`, step: e.step, name: "context", start: e.ts, ms: 0, tags: [["", "⇲", "compacted"]], detail: [["Tokens (estimated)", `${e.before_tokens} → ${e.after_tokens}`]] });
+    else if (e.type === "error") rows.push({ kind: "note", key: `e${e.seq}`, step: "", name: "error", start: e.ts, ms: null, tags: [["bad", "✕", "error"]], detail: [["Error", e.error]] });
+    else if (e.type === "recovered") rows.push({ kind: "note", key: `v${e.seq}`, step: "", name: "recovered", start: e.ts, ms: null, tags: [["warn", "↻", "new worker"]], detail: [["Worker", e.worker]] });
+  }
+  return rows;
+}
+
+// Time axis. A human may take minutes while the machine works for seconds, so a pause is drawn at no
+// more than an eighth of the active time; its real length is written next to it.
+function scale(rows, t0, t1) {
+  const waits = rows.filter((r) => r.kind === "wait").map((r) => [r.start, r.ms == null ? t1 : r.start + r.ms / 1000]);
+  const waited = waits.reduce((s, [a, b]) => s + b - a, 0), active = Math.max(t1 - t0 - waited, 0.001);
+  const cap = active / 8, shown = (d) => Math.min(d, cap);
+  const total = active + waits.reduce((s, [a, b]) => s + shown(b - a), 0);
+  const at = (t) => { let x = t - t0; for (const [a, b] of waits) { const d = b - a; if (t >= b) x -= d - shown(d); else if (t > a) x -= (t - a) * (1 - shown(d) / d); } return 100 * x / total; };
+  return { at, waits, total, active };
+}
+function ticks(s, t0) { // labels count active time: a pause does not advance the clock
+  const step = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 30, 60, 120, 300].find((v) => s.active / v <= 7) ?? 600, out = [];
+  for (let i = 0; i * step <= s.active; i++) {
+    let t = t0 + i * step;
+    for (const [a, b] of s.waits) if (t >= a) t += b - a;
+    out.push([s.at(t), ms(i * step * 1000)]);
+  }
+  return out.filter(([x]) => x < 95);
+}
+
+function render(data) {
+  const { run, events, timeline } = data, rows = rowsOf(events);
+  const t0 = events[0]?.ts ?? 0, live = ["queued", "running", "awaiting_approval"].includes(run.status);
+  const t1 = Math.max(...rows.map((r) => r.start + (r.ms ?? 0) / 1000), events.at(-1)?.ts ?? 0, t0 + 0.001);
+  const s = scale(rows, t0, t1), grid = ticks(s, t0);
+  const sum = (k) => rows.filter((r) => r.kind === k).reduce((a, r) => a + (r.ms ?? 0), 0);
+  const count = (type, f = () => true) => events.filter((e) => e.type === type && f(e)).length;
+  const tokens = events.filter((e) => e.prompt_tokens).reduce((a, e) => a + e.prompt_tokens + e.completion_tokens, 0);
+  const blocked = count("policy_decision", (e) => e.decision === "deny") + events.filter((e) => e.type === "approval").flatMap((e) => Object.values(e.decisions)).filter((v) => !v).length;
+
+  const lines = [el("div", { class: "row axis" }, el("span", {}, "#"), el("span", {}, "Step"), el("span", {}, "Checks"),
+    el("span", { class: "track" }, grid.map(([x, label]) => el("span", { class: "tick", style: { left: `${x}%` } }, label))), el("span", { class: "d" }, "Duration"))];
+  for (const r of rows) {
+    const left = s.at(r.start), width = s.at(r.start + (r.ms ?? (live ? (t1 - r.start) * 1000 : 0)) / 1000) - left;
+    const cls = { model: "m", tool: "t", wait: "w" }[r.kind];
+    const ran = r.kind !== "tool" || r.source;
+    const track = el("span", { class: "track" }, grid.map(([x]) => el("span", { class: "grid", style: { left: `${x}%` } })),
+      cls && ran ? el("span", { class: `bar ${cls}`, style: { left: `${Math.min(left, 99.5)}%`, width: `${Math.max(width, 0)}%` } }) : null);
+    const b = el("button", { class: "row", "aria-expanded": opened.has(r.key),
+      onclick: () => { opened.has(r.key) ? opened.delete(r.key) : opened.add(r.key); render(data); },
+      onmousemove: (e) => tip(e, `${r.name} · ${ms(r.ms)}\nstarts at +${ms((r.start - t0) * 1000)}${r.args ? `\n${JSON.stringify(r.args).slice(0, 160)}` : ""}`), onmouseleave: () => { $("tip").hidden = true; } },
+      el("span", { class: "n" }, String(r.step)), el("span", { class: "name", title: r.name }, r.name), el("span", { class: "tags" }, r.tags.map((t) => tag(t))), track, el("span", { class: "d" }, ran ? ms(r.ms) : "not run"));
+    lines.push(b);
+    if (opened.has(r.key)) lines.push(el("div", { class: "detail" }, r.detail.map(([h, v]) => el("section", {}, el("h3", {}, h), el("pre", {}, pretty(v))))));
+  }
+
+  const parts = [
+    el("h1", {}, run.input),
+    el("div", { class: "sub" }, tag(STATUS[run.status] ?? ["", "", run.status]), el("span", {}, `role ${run.role}`), el("code", {}, run.run_id), el("span", {}, new Date(run.created_at * 1000).toLocaleString("en-GB")), run.dry_run ? tag(["", "", "dry run"]) : null),
+    el("div", { class: "kpis" }, [["Active time", ms(sum("model") + sum("tool"))], ["Model", ms(sum("model"))], ["Tools", ms(sum("tool"))], ["Tokens", tokens.toLocaleString("en")], ["Calls blocked", blocked], ["Calls repaired", count("schema_repair")]]
+      .map(([k, v]) => el("div", {}, el("small", {}, k), el("b", {}, String(v))))),
+  ];
+  if (run.status === "awaiting_approval" && run.pending && !offline) {
+    const answer = (approved) => api(`/v1/runs/${run.run_id}/approve`, { method: "POST", body: JSON.stringify({ approved, interrupt_id: run.pending.interrupt_id, approver: "web" }) }).then(() => load(run.run_id)).catch(fail);
+    parts.push(el("section", { class: "panel approval" }, el("header", {}, el("h2", {}, "⏸ The agent asks for permission")), el("div", { class: "body" },
+      run.pending.calls.map((c) => el("div", {}, el("code", {}, `${c.tool} ${JSON.stringify(c.args)}`), el("span", { class: "sub" }, `rule ${c.rule}`))),
+      el("div", { class: "act" }, el("button", { class: "primary", onclick: () => answer(true) }, "Approve"), el("button", { onclick: () => answer(false) }, "Reject")))));
+  }
+  parts.push(el("section", { class: "panel" }, el("header", {}, el("h2", {}, "Waterfall"), el("div", { class: "legend" }, el("span", {}, el("i", { class: "m" }), "model"), el("span", {}, el("i", { class: "t" }), "tool"), el("span", {}, el("i", { class: "w" }), "waiting for a human (shortened)"))), lines));
+  const text = run.result?.answer || run.error;
+  if (text) parts.push(el("section", { class: "panel" }, el("header", {}, el("h2", {}, run.error ? "Error" : "Final answer"), el("span", { class: "sub" }, run.result ? `stopped: ${run.result.stop_reason}` : "")), el("div", { class: "answer" }, text)));
+  parts.push(el("section", { class: "panel" }, el("header", {}, el("h2", {}, "States")), el("div", { class: "states" }, timeline.map((x) => el("span", {}, el("b", {}, x.status.replace("_", " ")), ` ${x.duration_ms == null ? "" : ms(x.duration_ms)}`)))));
+  $("main").replaceChildren(...parts);
+}
+function tip(e, text) { const t = $("tip"); t.textContent = text; t.hidden = false; t.style.left = `${Math.min(e.clientX + 14, innerWidth - 350)}px`; t.style.top = `${Math.min(e.clientY + 16, innerHeight - 80)}px`; }
+
+// ---- loading ------------------------------------------------------------------------------------
+let timer = 0;
+async function load(id) {
+  clearTimeout(timer);
+  if (current !== id) opened = new Set();
+  current = id; offline = false;
+  try {
+    const data = await api(`/v1/runs/${encodeURIComponent(id)}/trace?format=json`);
+    if (current !== id) return;
+    history.replaceState(null, "", `#${id}`);
+    render(data);
+    if (["queued", "running"].includes(data.run.status)) timer = setTimeout(() => load(id), 700);
+    else if (data.run.status === "awaiting_approval") timer = setTimeout(() => load(id), 4000);
+    list();
+  } catch (e) { fail(e); }
+}
+async function list() {
+  if (location.protocol === "file:") { $("runs").replaceChildren(el("p", { class: "empty" }, "Opened from disk: use a trace file.")); return; }
+  try {
+    const runs = await api("/v1/runs?limit=60");
+    $("runs").replaceChildren(...runs.map((r) => el("button", { class: "run", "aria-current": r.run_id === current, onclick: () => load(r.run_id) }, el("b", {}, r.input), el("small", {}, `${STATUS[r.status]?.[1] ?? ""} ${STATUS[r.status]?.[2] ?? r.status} · ${new Date(r.created_at * 1000).toLocaleTimeString("en-GB")}`))));
+  } catch (e) { fail(e); }
+}
+function openFile(text) {
+  const lines = text.trim().split("\n").map((l) => JSON.parse(l));
+  clearTimeout(timer); offline = true; current = null; opened = new Set();
+  render({ run: lines.find((l) => l.type === "run"), timeline: lines.find((l) => l.type === "timeline")?.states ?? [], events: lines.filter((l) => l.seq) });
+}
+$("open").onclick = () => $("file").click();
+$("file").onchange = async () => { const f = $("file").files[0]; if (f) try { openFile(await f.text()); } catch (e) { fail(new Error(`Not a trace file: ${e.message}`)); } $("file").value = ""; };
+$("key").onchange = list;
+$("form").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const input = $("task").value.trim(); if (!input) return;
+  try { // the stream's first bytes carry the run id; the page follows the run by itself from there
+    const r = await fetch("/v1/runs", { method: "POST", headers: { ...headers(), "Content-Type": "application/json" }, body: JSON.stringify({ input }) });
+    if (!r.ok) throw new Error(`${r.status}: ${(await r.json()).detail}`);
+    r.body.cancel(); $("task").value = ""; load(r.headers.get("X-Run-Id"));
+  } catch (e) { fail(e); }
+};
+const theme = new URLSearchParams(location.search).get("theme"); // ?theme=light | dark overrides the system
+if (theme) document.documentElement.dataset.theme = theme;
+const [id, ...open] = location.hash.slice(1).split("&open=");
+if (id) { current = id; open.flatMap((o) => o.split(",")).forEach((k) => opened.add(k)); load(id); } else list();
+</script>
+</body>
+</html>

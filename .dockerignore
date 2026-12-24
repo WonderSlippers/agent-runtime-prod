@@ -1,0 +1,11 @@
+.venv
+.cache
+.git
+data
+workspace
+results
+tests
+evals
+serving
+docs
+**/__pycache__

@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.png binary
+results/** linguist-generated=true
+evals/vendor/** linguist-vendored=true

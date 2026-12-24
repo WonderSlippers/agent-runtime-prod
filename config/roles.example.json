@@ -1,0 +1,20 @@
+{
+  "analyst": {
+    "default": "deny",
+    "rules": {
+      "read_file": "allow",
+      "list_files": "allow",
+      "search_*": "allow",
+      "write_file(reports/*)": "ask"
+    },
+    "can_approve": false
+  },
+  "lead": {
+    "default": "allow",
+    "rules": {
+      "delete_*": "ask",
+      "*(protected/*)": "deny"
+    },
+    "can_approve": true
+  }
+}

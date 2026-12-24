@@ -1,0 +1,54 @@
+{
+  "note": "stub model with fixed latency; measures the runtime, not model quality",
+  "store": "sqlite",
+  "model_delay_ms": 500,
+  "steps_per_run": 3,
+  "date": "2026-12-24",
+  "host": "Windows 11, 16 logical CPUs, one process",
+  "levels": [
+    {
+      "concurrency": 1,
+      "runs": 20,
+      "succeeded": 20,
+      "runs_per_s": 0.6,
+      "ideal_runs_per_s": 0.7,
+      "latency_p50_ms": 1573.3,
+      "latency_p95_ms": 1591.1,
+      "overhead_per_step_p50_ms": 24.4,
+      "overhead_per_step_p95_ms": 30.4
+    },
+    {
+      "concurrency": 8,
+      "runs": 32,
+      "succeeded": 32,
+      "runs_per_s": 4.6,
+      "ideal_runs_per_s": 5.3,
+      "latency_p50_ms": 1701.0,
+      "latency_p95_ms": 1813.8,
+      "overhead_per_step_p50_ms": 67.0,
+      "overhead_per_step_p95_ms": 104.6
+    },
+    {
+      "concurrency": 32,
+      "runs": 128,
+      "succeeded": 128,
+      "runs_per_s": 13.9,
+      "ideal_runs_per_s": 21.3,
+      "latency_p50_ms": 2212.3,
+      "latency_p95_ms": 2429.3,
+      "overhead_per_step_p50_ms": 237.4,
+      "overhead_per_step_p95_ms": 309.8
+    },
+    {
+      "concurrency": 64,
+      "runs": 256,
+      "succeeded": 256,
+      "runs_per_s": 15.8,
+      "ideal_runs_per_s": 42.7,
+      "latency_p50_ms": 3986.3,
+      "latency_p95_ms": 4410.0,
+      "overhead_per_step_p50_ms": 828.8,
+      "overhead_per_step_p95_ms": 970.0
+    }
+  ]
+}

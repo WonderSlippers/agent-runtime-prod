@@ -1,0 +1,31 @@
+# docker compose up --build
+# The model endpoint is any OpenAI-compatible server; by default one on the host at port 8001.
+services:
+  api:
+    build: .
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      AGENTCORE_REDIS_URL: redis://redis:6379/0
+      AGENTCORE_LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:8001/v1}
+      AGENTCORE_LLM_MODEL: ${LLM_MODEL:-Qwen/Qwen2.5-1.5B-Instruct}
+      AGENTCORE_LLM_API_KEY: ${LLM_API_KEY:-}
+      # JSON object key -> role, e.g. {"s3cret": "operator"}; empty means no authentication
+      AGENTCORE_API_KEYS: ${API_KEYS:-}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["workspace:/workspace"]
+    depends_on:
+      redis: { condition: service_healthy }
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes: ["redis:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+    restart: unless-stopped
+volumes:
+  redis:
+  workspace:
